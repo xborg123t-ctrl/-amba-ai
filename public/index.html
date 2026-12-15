@@ -13,14 +13,29 @@
       <div class="brand"><div class="brand-mark">✳</div><span>AMBA<span class="brand-light"> AI</span></span><button class="icon-btn close-sidebar" id="closeSidebar" aria-label="Tutup menu">×</button></div>
       <button class="new-chat" id="newChat"><span>＋</span> Chat baru</button>
       <div class="side-label">RUANG KERJA</div>
-      <button class="side-link active"><span>◈</span> Asisten AI</button>
-      <button class="side-link video-nav" id="openVideo"><span>▣</span> Pembuat Video AI</button>
+      <button class="side-link active" id="chatTab"><span>◈</span> Asisten AI</button>
+      <button class="side-link" id="videoTab"><span>▶</span> Pembuat Video AI</button>
       <div class="side-label history-label">RIWAYAT</div>
       <div id="history" class="history-list"><div class="empty-history">Percakapan kamu akan muncul di sini.</div></div>
       <div class="sidebar-bottom"><div class="profile-avatar">K</div><div class="profile-text"><b>Pengguna</b><small>Ruang pribadi</small></div><span class="more">···</span></div>
     </aside>
     <main class="main">
       <header class="topbar"><button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu">☰</button><div class="mobile-brand">✳ AMBA AI</div><div class="model-pill"><span class="online-dot"></span> Gemini · AI</div><button class="icon-btn top-more" title="Info">···</button></header>
+      <section class="video-area" id="videoArea" hidden>
+        <div class="video-card">
+          <div class="eyebrow">AMBA AI CREATIVE STUDIO</div>
+          <h1>Pembuat Video <span>AI</span></h1>
+          <p>Buat video dari deskripsi atau hidupkan foto kamu.</p>
+          <div class="video-modes"><button class="mode-btn active" id="textMode">Teks ke Video</button><button class="mode-btn" id="imageMode">Foto ke Video</button></div>
+          <label class="field-label" for="videoPrompt">Deskripsi video</label>
+          <textarea id="videoPrompt" maxlength="512" rows="3" placeholder="Contoh: seekor kucing berlari di taman saat matahari terbenam, sinematik"></textarea>
+          <div id="imagePicker" hidden><label class="field-label" for="videoImage">Pilih foto (maks. 5 MB)</label><input id="videoImage" type="file" accept="image/png,image/jpeg,image/webp"><div id="imagePreview"></div></div>
+          <button class="generate-btn" id="generateVideo">✦ Buat Video</button>
+          <div class="video-status" id="videoStatus" aria-live="polite"></div>
+          <div id="videoResult"></div>
+          <small class="video-note">Model CogVideoX-Flash. Waktu tunggu dan kuota mengikuti layanan penyedia; hasil video dapat memiliki masa simpan terbatas.</small>
+        </div>
+      </section>
       <section class="chat-area" id="chatArea">
         <div class="welcome" id="welcome">
           <div class="welcome-symbol">✳</div><div class="eyebrow">ASISTEN AI PRIBADIMU</div>
@@ -38,17 +53,6 @@
       <footer class="composer-wrap"><div class="composer" id="composer"><textarea id="prompt" rows="1" placeholder="Ketik pertanyaan kamu di sini..." aria-label="Tulis pesan"></textarea><div class="composer-tools"><div class="tool-hint"><span class="search-icon">⌕</span><span>Pencarian web aktif</span><span class="tiny-dot"></span></div><button id="sendBtn" class="send-btn" aria-label="Kirim pesan">↑</button></div></div><div class="disclaimer">AMBA AI bisa membuat kesalahan. Periksa kembali informasi penting.</div></footer>
     </main>
   </div>
-  <section class="video-panel" id="videoPanel" aria-label="Pembuat video AI" hidden>
-    <div class="video-head"><div><div class="eyebrow">AMBA CREATIVE STUDIO</div><h2>Pembuat Video AI</h2><p>Bikin video dari teks atau gerakkan foto kamu.</p></div><button class="icon-btn" id="closeVideo" aria-label="Tutup">×</button></div>
-    <div class="video-tabs"><button class="video-tab active" data-mode="text">Teks ke Video</button><button class="video-tab" data-mode="image">Foto ke Video</button></div>
-    <label class="video-label" for="videoPrompt">Deskripsi video</label>
-    <textarea id="videoPrompt" class="video-prompt" rows="4" placeholder="Contoh: Seekor kucing oren berlari di taman saat matahari terbenam, kamera bergerak perlahan..."></textarea>
-    <div id="imagePickerWrap" class="image-picker-wrap" hidden><label class="video-label" for="videoImage">Pilih foto (PNG/JPG/WebP)</label><input id="videoImage" type="file" accept="image/png,image/jpeg,image/webp"><img id="imagePreview" alt="Pratinjau foto" hidden></div>
-    <button id="generateVideo" class="generate-video">✦ Buat Video</button>
-    <p class="video-note">Gratis sesuai kuota dan kebijakan penyedia. Proses bisa antre dan memerlukan beberapa menit. Jangan unggah foto pribadi yang sensitif.</p>
-    <div id="videoStatus" class="video-status" aria-live="polite"></div>
-    <video id="videoResult" controls playsinline hidden></video>
-  </section>
   <div class="toast" id="toast"></div>
   <script src="/app.js" defer></script>
 </body></html>

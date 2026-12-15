@@ -58,46 +58,47 @@ renderHistory();
 
 
 // Video studio
-let videoMode = 'text', selectedImageData = null, videoBusy = false;
-const videoPanel = $('#videoPanel'), videoPrompt = $('#videoPrompt'), videoStatus = $('#videoStatus');
-$('#openVideo').addEventListener('click', () => { videoPanel.hidden = false; $('#sidebar').classList.remove('open'); });
-$('#closeVideo').addEventListener('click', () => { videoPanel.hidden = true; });
-document.querySelectorAll('.video-tab').forEach(tab => tab.addEventListener('click', () => {
-  videoMode = tab.dataset.mode;
-  document.querySelectorAll('.video-tab').forEach(t => t.classList.toggle('active', t === tab));
-  $('#imagePickerWrap').hidden = videoMode !== 'image';
-}));
-$('#videoImage').addEventListener('change', e => {
-  const file = e.target.files?.[0]; selectedImageData = null; $('#imagePreview').hidden = true;
+let videoMode = 'text';
+const videoArea = $('#videoArea'), chatArea = $('#chatArea'), composerWrap = document.querySelector('.composer-wrap');
+$('#chatTab').addEventListener('click', () => { videoArea.hidden = true; chatArea.hidden = false; composerWrap.hidden = false; $('#chatTab').classList.add('active'); $('#videoTab').classList.remove('active'); });
+$('#videoTab').addEventListener('click', () => { videoArea.hidden = false; chatArea.hidden = true; composerWrap.hidden = true; $('#videoTab').classList.add('active'); $('#chatTab').classList.remove('active'); $('#sidebar').classList.remove('open'); });
+function setVideoMode(mode) { videoMode = mode; $('#textMode').classList.toggle('active', mode === 'text'); $('#imageMode').classList.toggle('active', mode === 'image'); $('#imagePicker').hidden = mode !== 'image'; }
+$('#textMode').addEventListener('click', () => setVideoMode('text'));
+$('#imageMode').addEventListener('click', () => setVideoMode('image'));
+$('#videoImage').addEventListener('change', () => {
+  const file = $('#videoImage').files[0]; $('#imagePreview').innerHTML = '';
   if (!file) return;
-  if (file.size > 7 * 1024 * 1024) { toast('Ukuran foto maksimal 7 MB.'); e.target.value = ''; return; }
-  const reader = new FileReader(); reader.onload = () => { selectedImageData = reader.result; $('#imagePreview').src = reader.result; $('#imagePreview').hidden = false; };
-  reader.readAsDataURL(file);
+  if (file.size > 5 * 1024 * 1024) { $('#videoImage').value = ''; toast('Foto maksimal 5 MB.'); return; }
+  const img = document.createElement('img'); img.alt = 'Pratinjau foto'; img.src = URL.createObjectURL(file); $('#imagePreview').append(img);
 });
+function readAsDataURL(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); }); }
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 $('#generateVideo').addEventListener('click', async () => {
-  const prompt = videoPrompt.value.trim();
-  if (videoBusy) return;
-  if (!prompt) { toast('Tulis deskripsi videonya dulu.'); return; }
-  if (videoMode === 'image' && !selectedImageData) { toast('Pilih foto yang mau digerakkan.'); return; }
-  videoBusy = true; const btn = $('#generateVideo'); btn.disabled = true; btn.textContent = 'Menyiapkan video...';
-  $('#videoResult').hidden = true; videoStatus.textContent = 'Mengirim permintaan ke AI video...';
+  const button = $('#generateVideo'), status = $('#videoStatus'), result = $('#videoResult');
+  const prompt = $('#videoPrompt').value.trim(), file = $('#videoImage').files[0];
+  if (!prompt && !file) { toast('Tulis deskripsi atau pilih foto dulu.'); return; }
+  if (videoMode === 'image' && !file) { toast('Pilih foto yang mau digerakkan.'); return; }
+  if (file && file.size > 5 * 1024 * 1024) { toast('Foto maksimal 5 MB.'); return; }
+  button.disabled = true; result.innerHTML = ''; status.textContent = 'Mengirim permintaan ke AI video...';
   try {
-    const create = await fetch('/api/video', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ prompt, imageData: videoMode === 'image' ? selectedImageData : null }) });
-    const created = await create.json(); if (!create.ok) throw new Error(created.error || 'Gagal membuat tugas video.');
-    videoStatus.textContent = 'AI sedang membuat video. Tunggu sebentar, jangan tutup halaman ini.';
+    const imageData = file ? await readAsDataURL(file) : '';
+    const started = await fetch('/api/video', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ prompt, imageData }) });
+    const task = await started.json(); if (!started.ok) throw new Error(task.error || 'Gagal memulai video.');
+    status.textContent = 'Video sedang dibuat. Ini bisa memerlukan beberapa menit...';
     let finished = false;
-    for (let i = 0; i < 90; i++) {
-      await new Promise(resolve => setTimeout(resolve, 5000));
-      const check = await fetch(`/api/video/${encodeURIComponent(created.taskId)}`); const status = await check.json();
-      if (!check.ok) throw new Error(status.error || 'Gagal memeriksa status video.');
-      const state = String(status.status || '').toUpperCase();
-      if (status.videoUrl && (state.includes('SUCCESS') || state.includes('SUCCEED') || state === 'COMPLETED')) {
-        $('#videoResult').src = status.videoUrl; $('#videoResult').hidden = false; videoStatus.textContent = 'Video berhasil dibuat!'; finished = true; break;
+    for (let i = 0; i < 40; i++) {
+      await wait(15000);
+      const check = await fetch('/api/video/' + encodeURIComponent(task.id)); const data = await check.json();
+      if (!check.ok) throw new Error(data.error || 'Gagal memeriksa proses video.');
+      if (data.status === 'SUCCESS' && data.videoUrl) {
+        const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.src = data.videoUrl; if (data.coverUrl) video.poster = data.coverUrl;
+        const link = document.createElement('a'); link.href = data.videoUrl; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Buka / unduh video';
+        result.append(video, link); status.textContent = 'Video berhasil dibuat!'; finished = true; break;
       }
-      if (state.includes('FAIL') || state.includes('ERROR') || state.includes('CANCEL')) throw new Error(status.error || 'Proses video gagal. Coba prompt lain.');
-      videoStatus.textContent = `Sedang diproses oleh AI... (${Math.min(i + 1, 90) * 5} detik)`;
+      if (data.status === 'FAIL') throw new Error(data.error || 'Pembuatan video gagal. Coba prompt atau foto lain.');
+      status.textContent = `Masih diproses oleh AI... (${i + 1}/40)`;
     }
-    if (!finished) videoStatus.textContent = 'Prosesnya masih berjalan lama. Coba periksa lagi nanti dengan membuat permintaan baru.';
-  } catch (err) { videoStatus.textContent = err.message; toast(err.message); }
-  finally { videoBusy = false; btn.disabled = false; btn.textContent = '✦ Buat Video'; }
+    if (!finished) status.textContent = 'Proses masih berjalan. Coba cek lagi beberapa saat kemudian.';
+  } catch (err) { status.textContent = 'Gagal: ' + err.message; toast(err.message); }
+  finally { button.disabled = false; }
 });
