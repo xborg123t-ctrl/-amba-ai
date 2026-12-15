@@ -5,7 +5,6 @@ Website chat AI responsif dengan backend Node.js + Express dan Gemini API. Penca
 ## Yang dibutuhkan
 - Node.js 18 atau lebih baru
 - API key Gemini dari https://aistudio.google.com/app/apikey
-- API key Zhipu AI dari https://open.bigmodel.cn/ (opsional, untuk fitur video)
 - Koneksi internet
 
 ## Menjalankan di komputer
@@ -14,9 +13,8 @@ Website chat AI responsif dengan backend Node.js + Express dan Gemini API. Penca
 3. Jalankan `npm install`.
 4. Salin `.env.example` menjadi `.env`.
 5. Isi `GEMINI_API_KEY` di `.env` dengan API key milikmu.
-6. (Opsional) Isi `ZHIPU_API_KEY` untuk mengaktifkan Pembuat Video AI.
-7. Jalankan `npm start`.
-8. Buka `http://localhost:3000` di browser.
+6. Jalankan `npm start`.
+7. Buka `http://localhost:3000` di browser.
 
 ## Keamanan
 API key hanya dibaca backend dari `.env`, tidak dikirim ke browser. Jangan unggah file `.env` ke GitHub atau membagikannya. Untuk deployment publik, tambahkan autentikasi, pembatasan request/rate limit, dan pengelolaan biaya API.
@@ -28,8 +26,11 @@ API key hanya dibaca backend dari `.env`, tidak dikirim ke browser. Jangan ungga
 - Aplikasi memerlukan API key sendiri; tanpa itu backend akan menampilkan instruksi konfigurasi, bukan jawaban demo.
 
 
-## Pembuat Video AI
-- Buka menu **Pembuat Video AI** di sidebar.
-- Pilih **Teks ke Video** atau **Foto ke Video**, tulis prompt, lalu buat video.
-- Fitur memakai model CogVideoX-Flash dari Zhipu AI melalui backend. API key disimpan di environment server, bukan browser.
-- Ketersediaan gratis, kuota, batasan model, dan waktu antre mengikuti akun serta kebijakan penyedia; tidak dijamin tanpa batas.
+## Video AI
+Aplikasi menyediakan Text-to-Video dan Image-to-Video menggunakan API CogVideoX-Flash dari BigModel/Zhipu. Tambahkan `ZHIPU_API_KEY` sebagai environment variable server. API video berjalan secara asinkron; aplikasi memeriksa status tugas sampai selesai. Kuota, batas pemakaian, dan ketersediaan gratis mengikuti akun dan kebijakan BigModel. Jangan pernah menaruh API key di file frontend atau mengunggah `.env` ke GitHub.
+
+## Deploy di Render
+- New > Web Service, hubungkan repository GitHub.
+- Runtime: Node; Build Command: `npm install`; Start Command: `npm start`.
+- Tambahkan environment variables `GEMINI_API_KEY` dan `ZHIPU_API_KEY` pada pengaturan service.
+- Deploy.

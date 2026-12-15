@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-app.use(express.json({ limit: '12mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/status', (_req, res) => {
@@ -60,48 +60,49 @@ app.post('/api/chat', async (req, res) => {
 
 
 
-// Video generation (CogVideoX-Flash). The provider API key stays on the server.
+// Video generation: CogVideoX-Flash (asynchronous API)
+app.get('/api/video/status', (_req, res) => {
+  res.json({ configured: Boolean(process.env.ZHIPU_API_KEY) });
+});
+
 app.post('/api/video', async (req, res) => {
   try {
     const apiKey = process.env.ZHIPU_API_KEY;
-    if (!apiKey) return res.status(503).json({ error: 'Fitur video belum dikonfigurasi. Tambahkan ZHIPU_API_KEY di pengaturan environment server.' });
-    const { prompt, imageData, imageMime } = req.body || {};
-    if (!prompt || !String(prompt).trim()) return res.status(400).json({ error: 'Tulis deskripsi video dulu.' });
-    if (imageData && (!/^data:image\/(png|jpeg|webp);base64,/.test(imageData) || imageData.length > 10_000_000)) {
-      return res.status(400).json({ error: 'Foto harus PNG, JPG, atau WebP dan ukurannya maksimal sekitar 7 MB.' });
-    }
-    const body = { model: 'cogvideox-flash', prompt: String(prompt).slice(0, 2000) };
-    if (imageData) body.image_url = imageData;
-    const upstream = await fetch('https://open.bigmodel.cn/api/paas/v4/videos/generations', {
-      method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    if (!apiKey) return res.status(503).json({ error: 'API video belum dipasang. Tambahkan ZHIPU_API_KEY di pengaturan environment server.' });
+    const { prompt = '', imageData = '' } = req.body || {};
+    if (!String(prompt).trim() && !imageData) return res.status(400).json({ error: 'Isi deskripsi video atau unggah foto.' });
+    if (String(prompt).length > 512) return res.status(400).json({ error: 'Deskripsi maksimal 512 karakter.' });
+    if (imageData && !/^data:image\/(png|jpe?g|webp);base64,/i.test(imageData)) return res.status(400).json({ error: 'Format foto harus PNG, JPG, atau WebP.' });
+    if (imageData && imageData.length > 7_000_000) return res.status(413).json({ error: 'Ukuran foto terlalu besar. Gunakan foto di bawah 5 MB.' });
+
+    const payload = { model: 'cogvideox-flash', prompt: String(prompt).trim() || 'Animate this image naturally', size: '1280x720', fps: 30 };
+    if (imageData) payload.image_url = imageData;
+    const response = await fetch('https://open.bigmodel.cn/api/paas/v4/videos/generations', {
+      method: 'POST', headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
     });
-    const data = await upstream.json();
-    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || 'Layanan video menolak permintaan.' });
-    const taskId = data.task_id || data.id;
-    if (!taskId) return res.status(502).json({ error: 'Layanan video tidak mengembalikan ID tugas.' });
-    res.json({ taskId, message: 'Permintaan video diterima.' });
+    const data = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: data?.message || data?.error?.message || 'Penyedia video menolak permintaan.' });
+    if (!data.id) return res.status(502).json({ error: 'Penyedia video tidak mengembalikan ID tugas.' });
+    res.json({ id: data.id, status: data.task_status || 'PROCESSING' });
   } catch (error) {
-    console.error('Video create error:', error);
-    res.status(500).json({ error: 'Gagal menghubungi layanan video. Coba lagi nanti.' });
+    console.error(error); res.status(500).json({ error: 'Gagal menghubungi layanan video. Coba lagi nanti.' });
   }
 });
 
-app.get('/api/video/:taskId', async (req, res) => {
+app.get('/api/video/:id', async (req, res) => {
   try {
     const apiKey = process.env.ZHIPU_API_KEY;
-    if (!apiKey) return res.status(503).json({ error: 'API key video belum dipasang.' });
-    const taskId = String(req.params.taskId || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    if (!taskId) return res.status(400).json({ error: 'ID tugas tidak valid.' });
-    const upstream = await fetch(`https://open.bigmodel.cn/api/paas/v4/async-result/${encodeURIComponent(taskId)}`, {
-      headers: { Authorization: `Bearer ${apiKey}` }
+    if (!apiKey) return res.status(503).json({ error: 'API video belum dipasang.' });
+    if (!/^[A-Za-z0-9_-]{5,100}$/.test(req.params.id)) return res.status(400).json({ error: 'ID tugas tidak valid.' });
+    const response = await fetch(`https://open.bigmodel.cn/api/paas/v4/async-result/${encodeURIComponent(req.params.id)}`, {
+      headers: { 'Authorization': `Bearer ${apiKey}` }
     });
-    const data = await upstream.json();
-    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || 'Gagal memeriksa status video.' });
-    const result = data.video_result?.[0] || data.result?.[0] || {};
-    res.json({ status: data.task_status || data.status || 'PROCESSING', videoUrl: result.url || data.video_url || null, coverUrl: result.cover_image_url || null, error: data.error?.message || null });
+    const data = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: data?.message || 'Gagal memeriksa status video.' });
+    const video = data.video_result?.[0];
+    res.json({ status: data.task_status || 'PROCESSING', videoUrl: video?.url || null, coverUrl: video?.cover_image_url || null, error: data.error || data.message || null });
   } catch (error) {
-    console.error('Video status error:', error);
-    res.status(500).json({ error: 'Gagal memeriksa proses video.' });
+    console.error(error); res.status(500).json({ error: 'Gagal memeriksa status video.' });
   }
 });
 
