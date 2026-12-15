@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114"><title>AMBA AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">✳</div><span>AMBA<span class="brand-light"> AI</span></span><button class="icon-btn close-sidebar" id="closeSidebar" aria-label="Tutup menu">×</button></div>
+      <button class="new-chat" id="newChat"><span>＋</span> Chat baru</button>
+      <div class="side-label">RUANG KERJA</div>
+      <button class="side-link active" id="chatTab"><span>◈</span> Asisten AI</button>
+      <button class="side-link" id="videoTab"><span>▶</span> Pembuat Video AI</button>
+      <div class="side-label history-label">RIWAYAT</div>
+      <div id="history" class="history-list"><div class="empty-history">Percakapan kamu akan muncul di sini.</div></div>
+      <div class="sidebar-bottom"><div class="profile-avatar">K</div><div class="profile-text"><b>Pengguna</b><small>Ruang pribadi</small></div><span class="more">···</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu">☰</button><div class="mobile-brand">✳ AMBA AI</div><div class="model-pill"><span class="online-dot"></span> Gemini · AI</div><button class="icon-btn top-more" title="Info">···</button></header>
+      <section class="video-area" id="videoArea" hidden>
+        <div class="video-card">
+          <div class="eyebrow">AMBA AI CREATIVE STUDIO</div>
+          <h1>Pembuat Video <span>AI</span></h1>
+          <p>Buat video dari deskripsi atau hidupkan foto kamu.</p>
+          <div class="video-modes"><button class="mode-btn active" id="textMode">Teks ke Video</button><button class="mode-btn" id="imageMode">Foto ke Video</button></div>
+          <label class="field-label" for="videoPrompt">Deskripsi video</label>
+          <textarea id="videoPrompt" maxlength="512" rows="3" placeholder="Contoh: seekor kucing berlari di taman saat matahari terbenam, sinematik"></textarea>
+          <div id="imagePicker" hidden><label class="field-label" for="videoImage">Pilih foto (maks. 5 MB)</label><input id="videoImage" type="file" accept="image/png,image/jpeg,image/webp"><div id="imagePreview"></div></div>
+          <button class="generate-btn" id="generateVideo">✦ Buat Video</button>
+          <div class="video-status" id="videoStatus" aria-live="polite"></div>
+          <div id="videoResult"></div>
+          <small class="video-note">Model CogVideoX-Flash. Waktu tunggu dan kuota mengikuti layanan penyedia; hasil video dapat memiliki masa simpan terbatas.</small>
+        </div>
+      </section>
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-symbol">✳</div><div class="eyebrow">ASISTEN AI PRIBADIMU</div>
+          <h1>Ada yang bisa gue<br><span>bantu hari ini?</span></h1>
+          <p>Tanya apa saja. Cari tahu hal baru, pahami topik rumit, atau gali informasi dari web.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Siapa Prabowo Subianto? Jelaskan profil dan jabatan terbarunya dengan sumber."><span>⌕</span><b>Kenali tokoh</b><small>Siapa Prabowo Subianto?</small></button>
+            <button class="suggestion" data-prompt="Apa berita teknologi terbaru hari ini? Sertakan sumber terpercaya."><span>◉</span><b>Berita terbaru</b><small>Update teknologi hari ini</small></button>
+            <button class="suggestion" data-prompt="Jelaskan bagaimana kecerdasan buatan bekerja dengan bahasa sederhana."><span>✧</span><b>Belajar sesuatu</b><small>Cara kerja kecerdasan buatan</small></button>
+            <button class="suggestion" data-prompt="Bantu aku membuat rencana belajar yang konsisten selama seminggu."><span>▤</span><b>Bikin rencana</b><small>Atur jadwal belajar</small></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+      <footer class="composer-wrap"><div class="composer" id="composer"><textarea id="prompt" rows="1" placeholder="Ketik pertanyaan kamu di sini..." aria-label="Tulis pesan"></textarea><div class="composer-tools"><div class="tool-hint"><span class="search-icon">⌕</span><span>Pencarian web aktif</span><span class="tiny-dot"></span></div><button id="sendBtn" class="send-btn" aria-label="Kirim pesan">↑</button></div></div><div class="disclaimer">AMBA AI bisa membuat kesalahan. Periksa kembali informasi penting.</div></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/app.js" defer></script>
+</body></html>
